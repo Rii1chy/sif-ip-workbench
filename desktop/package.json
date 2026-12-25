@@ -1,0 +1,42 @@
+{
+  "name": "sif-ip-workbench",
+  "version": "3.3.0",
+  "description": "跨境侵权批量排查工作台 (LinkFox SIF 官方 API 独立桌面版)",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:dir": "electron-builder --win dir",
+    "build:portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.ecommerce.sif-ip-workbench",
+    "productName": "跨境侵权批量排查工作台",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "workbench/**/*",
+      "package.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "dir",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "${productName}-绿色便携版.${ext}"
+    },
+    "asar": true
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

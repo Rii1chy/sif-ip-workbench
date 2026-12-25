@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨境侵权批量排查工作台 · LinkFox SIF 官方 API 版</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">🛡️</div>
+      <div>
+        <h1>跨境侵权批量排查工作台</h1>
+        <p class="subtitle">直连 LinkFox SIF 官方 API · 外观专利 + 文本商标 + 图形商标 三合一批量低频检测</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="extStatusBadge" class="badge badge-offline" title="点击查看亚马逊抓图插件安装说明">
+        <span class="dot"></span>
+        <span id="extStatusText">检测抓图插件...</span>
+      </button>
+      <button id="apiKeyBadge" class="badge badge-warn" title="点击配置 LinkFox API Key">
+        <span class="dot"></span>
+        <span id="apiKeyText">检测 API Key...</span>
+      </button>
+      <button id="btnSettings" class="btn btn-secondary">⚙️ 设置</button>
+      <a href="/api/export/csv" class="btn btn-secondary">📥 导出 CSV</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- API Key Setup Banner -->
+    <section id="apiKeyBanner" class="banner hidden">
+      <div>
+        <strong>🔑 首次使用请先配置 LinkFox Agent API Key：</strong>
+        <span>点击右上角「⚙️ 设置」填入 API Key 并测试连通性，即可 0 算力直连官方接口（外观专利 / 文本商标 / 图形商标）。</span>
+      </div>
+      <button id="btnBannerKey" class="btn btn-primary btn-sm">去配置 API Key</button>
+    </section>
+
+    <!-- Batch Queue Bar -->
+    <section id="queueBar" class="queue-bar hidden">
+      <div class="queue-info">
+        <span class="queue-dot"></span>
+        <strong id="queueTitle">批量低频检测队列运行中</strong>
+        <span id="queueDetail">准备中...</span>
+      </div>
+      <div class="queue-actions">
+        <button id="btnQueuePause" class="btn btn-secondary btn-sm">⏸ 暂停</button>
+        <button id="btnQueueResume" class="btn btn-primary btn-sm hidden">▶️ 继续</button>
+        <button id="btnQueueStop" class="btn btn-danger-ghost btn-sm">⏹ 停止</button>
+      </div>
+    </section>
+
+    <!-- Dual-Mode Batch Input Card -->
+    <section class="card input-card">
+      <div class="card-header">
+        <div class="mode-tabs" id="inputModeTabs">
+          <button class="mode-tab active" data-mode="amazon">🔗 批量粘贴亚马逊链接 / ASIN</button>
+          <button class="mode-tab" data-mode="local">🖼️ 批量上传本地产品图（1688/工厂图）</button>
+        </div>
+        <div class="header-options">
+          <label class="checkbox-label"><input type="checkbox" id="chkDesign" checked /><span>外观专利</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="chkTextTm" checked /><span>文本商标</span></label>
+          <label class="checkbox-label"><input type="checkbox" id="chkGraphicTm" checked /><span>图形商标</span></label>
+        </div>
+      </div>
+
+      <!-- Multi-select Regions Bar -->
+      <div class="regions-bar">
+        <span class="regions-label">检测法域（可多选）：</span>
+        <div class="region-pills" id="quickRegionPills">
+          <button type="button" class="region-pill" data-region="DE">🇩🇪 DE 德国</button>
+          <button type="button" class="region-pill" data-region="WO">🌐 WO 国际</button>
+          <button type="button" class="region-pill" data-region="EM">🇪🇺 EU/EM 欧盟</button>
+          <button type="button" class="region-pill" data-region="FR">🇫🇷 FR 法国</button>
+          <button type="button" class="region-pill" data-region="US">🇺🇸 US 美国</button>
+          <button type="button" class="region-pill" data-region="GB">🇬🇧 GB 英国</button>
+          <button type="button" class="region-pill" data-region="IT">🇮🇹 IT 意大利</button>
+          <button type="button" class="region-pill" data-region="ES">🇪🇸 ES 西班牙</button>
+          <button type="button" class="region-pill" data-region="JP">🇯🇵 JP 日本</button>
+          <button type="button" class="region-pill" data-region="CA">🇨🇦 CA 加拿大</button>
+        </div>
+        <div class="region-presets">
+          <button type="button" class="preset-btn" data-preset="DE,WO,EM,FR">欧洲四连</button>
+          <button type="button" class="preset-btn" data-preset="US">仅美国</button>
+          <button type="button" class="preset-btn" data-preset="US,DE,WO,EM,FR,GB">欧美常用</button>
+        </div>
+      </div>
+
+      <!-- Mode 1: Amazon Links -->
+      <div id="modeAmazonBox">
+        <textarea
+          id="urlInput"
+          rows="3"
+          placeholder="每行粘贴一条亚马逊商品链接（如 https://www.amazon.com/dp/B0XXXXXXXX）或纯 ASIN，支持一次粘贴多条..."
+        ></textarea>
+        <div class="input-actions">
+          <div class="input-hint" id="taskStatusText">
+            💡 官方 API 同步直连，严格串行（并发=1）+ 随机冷却防限流，遇 429 自动暂停保护。
+          </div>
+          <div class="btn-group">
+            <button id="btnParseOnly" class="btn btn-secondary">仅解析入库</button>
+            <button id="btnOneClick" class="btn btn-primary">⚡ 一键入库并批量检测</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 2: Local Images -->
+      <div id="modeLocalBox" class="hidden">
+        <div id="dropZone" class="drop-zone">
+          <input type="file" id="localFileInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden />
+          <div class="drop-icon">📤</div>
+          <p><strong>点击选择或拖拽多张本地产品图到这里</strong>（支持 JPG / PNG / WebP / GIF，单张 ≤ 20MB）</p>
+          <p class="drop-sub">图片将通过 LinkFox 官方 OSS 预签名接口上传，自动生成检测记录并可一键批量检测</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar">
+      <div class="filter-tabs" id="filterTabs">
+        <button class="tab active" data-filter="all">全部 <span class="count" id="countAll">0</span></button>
+        <button class="tab" data-filter="unchecked">待排查 <span class="count" id="countUnchecked">0</span></button>
+        <button class="tab" data-filter="safe">✅ 安全 <span class="count" id="countSafe">0</span></button>
+        <button class="tab" data-filter="warning">⚠️ 疑似风险 <span class="count" id="countWarning">0</span></button>
+        <button class="tab" data-filter="danger">🚨 高危侵权 <span class="count" id="countDanger">0</span></button>
+      </div>
+      <div class="toolbar-right">
+        <button id="btnBatchQueue" class="btn btn-primary btn-sm">
+          🚀 批量检测未查项 (<span id="countNeedDetect">0</span>)
+        </button>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="搜索 ASIN / 标题 / 专利号 / 商标词..." />
+        </div>
+      </div>
+    </section>
+
+    <!-- Records Table -->
+    <section class="card table-card">
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">📦</div>
+        <p>还没有排查记录，在上方粘贴亚马逊链接或拖入产品图开始批量检测吧！</p>
+      </div>
+      <div class="table-wrap">
+        <table id="recordsTable">
+          <thead>
+            <tr>
+              <th style="width: 74px;">主图</th>
+              <th style="width: 120px;">ASIN / 法域</th>
+              <th>商品标题 &amp; 检索关键词（可直接修改）</th>
+              <th style="width: 265px;">三合一检测摘要（外观 / 文本 / 图形）</th>
+              <th style="width: 135px;">人工结论</th>
+              <th style="width: 155px;">排查备注</th>
+              <th style="width: 150px;">操作</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Side-by-Side Comparison Modal -->
+  <div id="compareModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3>🔍 外观专利左右同屏比对</h3>
+        <button class="modal-close" data-close="compareModal">✕</button>
+      </div>
+      <div class="modal-body compare-grid">
+        <div class="compare-pane">
+          <div class="pane-tag">我的产品</div>
+          <div class="compare-img-box">
+            <img id="cmpMyImg" src="" alt="我的产品" />
+          </div>
+          <div class="compare-meta">
+            <div class="cmp-title" id="cmpMyTitle"></div>
+            <div class="cmp-sub" id="cmpMySub"></div>
+          </div>
+        </div>
+        <div class="compare-pane">
+          <div class="pane-header-row">
+            <div class="pane-tag pane-tag-patent">相似外观专利</div>
+            <button id="btnLoadProfile" class="btn btn-secondary btn-sm">📄 加载完整登记详情</button>
+          </div>
+          <div class="compare-img-box">
+            <img id="cmpPatImg" src="" alt="相似专利" />
+          </div>
+          <div id="cmpPatThumbs" class="pat-thumbs-strip"></div>
+          <div id="cmpTroAlert" class="tro-box hidden"></div>
+          <div class="compare-meta">
+            <div class="cmp-title" id="cmpPatTitle"></div>
+            <div class="patent-kv-grid" id="cmpPatMeta"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer compare-footer">
+        <div class="quick-verdict">
+          <span>快速打标：</span>
+          <button class="btn btn-sm verdict-btn verdict-safe" data-verdict="safe">✅ 安全</button>
+          <button class="btn btn-sm verdict-btn verdict-warning" data-verdict="warning">⚠️ 疑似</button>
+          <button class="btn btn-sm verdict-btn verdict-danger" data-verdict="danger">🚨 高危</button>
+        </div>
+        <div class="btn-group">
+          <a id="cmpGooglePatentLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Google Patents ↗</a>
+          <button class="btn btn-primary btn-sm" data-close="compareModal">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>⚙️ API Key 与批量限速设置</h3>
+        <button class="modal-close" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="settingApiKey">LinkFox Agent API Key</label>
+          <div class="input-with-btn">
+            <input type="password" id="settingApiKey" placeholder="粘贴你的 LinkFox Agent API Key（留空则保持已保存的 Key）" />
+            <button id="btnTestKey" class="btn btn-secondary btn-sm" type="button">🔍 测试连通</button>
+          </div>
+          <small id="apiKeyStatusHint">API Key 仅保存在你本机 <code>data/settings.json</code> 中，不会上传至任何第三方。</small>
+        </div>
+
+        <div class="form-group">
+          <label for="settingDesignTopK">外观返回候选数 (TopK)</label>
+          <input type="number" id="settingDesignTopK" min="5" max="100" value="20" />
+          <small>默认检测法域会直接同步主界面当前勾选的多选法域组合。</small>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="settingCooldownMin">批量随机间隔下限（秒）</label>
+            <input type="number" id="settingCooldownMin" min="1" max="60" value="3" />
+          </div>
+          <div class="form-group">
+            <label for="settingCooldownMax">批量随机间隔上限（秒）</label>
+            <input type="number" id="settingCooldownMax" min="2" max="120" value="6" />
+          </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="settingOnlyValid" />
+            <span>外观专利检测仅看「有效专利」（过滤已失效专利）</span>
+          </label>
+        </div>
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="settingSkipChecked" />
+            <span>批量检测时自动跳过已检测完成的记录（本地去重）</span>
+          </label>
+        </div>
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="settingCloseAmazonTab" />
+            <span>抓完亚马逊主图后自动关闭后台抓取标签页</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="settingsModal">取消</button>
+        <button id="btnSaveSettings" class="btn btn-primary">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extension Guide Modal -->
+  <div id="guideModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🧩 安装 / 刷新亚马逊抓图插件</h3>
+        <button class="modal-close" data-close="guideModal">✕</button>
+      </div>
+      <div class="modal-body guide-steps">
+        <ol>
+          <li>在 Chrome / Edge 打开 <code>chrome://extensions/</code> 并开启右上角 <strong>开发者模式</strong>。</li>
+          <li>首次安装点击「加载已解压的扩展程序」，选择本工具解压目录下的 <code>extension</code> 文件夹；如之前加载过旧目录，请先移除旧插件再重新加载。</li>
+          <li>刷新本工作台即可。如果只传本地图片查侵权，不装插件也可以直接使用！</li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="guideModal">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/app.js?v=3.1"></script>
+</body>
+</html>

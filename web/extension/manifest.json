@@ -1,0 +1,61 @@
+{
+  "manifest_version": 3,
+  "name": "跨境侵权批量工作台 · 亚马逊抓图助手",
+  "version": "3.1.0",
+  "description": "配合本地侵权批量工作台，一键提取亚马逊商品高清主图、标题、品牌与 ASIN。",
+  "permissions": ["tabs", "scripting"],
+  "host_permissions": [
+    "http://localhost:3456/*",
+    "http://127.0.0.1:3456/*",
+    "https://*.amazon.com/*",
+    "https://*.amazon.co.uk/*",
+    "https://*.amazon.de/*",
+    "https://*.amazon.fr/*",
+    "https://*.amazon.it/*",
+    "https://*.amazon.es/*",
+    "https://*.amazon.co.jp/*",
+    "https://*.amazon.ca/*",
+    "https://*.amazon.com.au/*",
+    "https://*.amazon.nl/*",
+    "https://*.amazon.se/*",
+    "https://*.amazon.pl/*",
+    "https://*.amazon.com.mx/*",
+    "https://*.amazon.in/*",
+    "https://*.amazon.sg/*",
+    "https://*.amzn.to/*",
+    "https://*.a.co/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://localhost:3456/*", "http://127.0.0.1:3456/*"],
+      "js": ["content_workbench.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://*.amazon.com/*/dp/*",
+        "https://*.amazon.com/dp/*",
+        "https://*.amazon.com/gp/product/*",
+        "https://*.amazon.co.uk/*/dp/*",
+        "https://*.amazon.co.uk/dp/*",
+        "https://*.amazon.de/*/dp/*",
+        "https://*.amazon.de/dp/*",
+        "https://*.amazon.fr/*/dp/*",
+        "https://*.amazon.fr/dp/*",
+        "https://*.amazon.it/*/dp/*",
+        "https://*.amazon.it/dp/*",
+        "https://*.amazon.es/*/dp/*",
+        "https://*.amazon.es/dp/*",
+        "https://*.amazon.co.jp/*/dp/*",
+        "https://*.amazon.co.jp/dp/*",
+        "https://*.amazon.ca/*/dp/*",
+        "https://*.amazon.ca/dp/*"
+      ],
+      "js": ["content_amazon.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
