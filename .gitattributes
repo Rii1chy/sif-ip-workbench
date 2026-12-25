@@ -1,0 +1,2 @@
+# Preserve exact CRLF bytes in Git blobs so even GitHub "Download ZIP" exports valid Windows .bat files
+*.bat -text
